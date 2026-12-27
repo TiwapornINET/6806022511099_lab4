@@ -7,6 +7,33 @@
 //   - ผิดพลาด: <p role="alert">ข้อความ</p>
 //   - สำเร็จ: บรรทัดสรุป "มีอุปกรณ์ 4 รายการ · ว่าง 2" และ <EquipmentList items={items} />
 //     นับที่ว่างด้วย listAvailable(items) จาก ./domain/borrowRules
+
+// import type { Equipment } from "./types";
+// import { useEffect, useState } from "react";
+// const [items, setItems] = useState<Equipment[]>([]);
+//   const [loading, setLoading] = useState(true);
+//   const [error, setError] = useState<string>("");
+
+//   useEffect(() => {
+
+//     async function load() {
+//       try {
+//         const data = await getItems();
+//         setItems(data);
+//         setLoading(false);
+//       } catch (error:unknown) {
+//         if (error instanceof Error){
+//           setError(error.message);
+//         }
+//       }finally{
+//         setLoading(false)
+//       }
+
+//     }
+//     load()
+
+//   });
+
 //
 // CP2 เปลี่ยนเป็น useQuery
 //   - ครอบแอปด้วย QueryClientProvider ใน main.tsx ก่อน
@@ -14,45 +41,28 @@
 //
 // CP3 ใส่ <AddForm /> เหนือบรรทัดสรุป แล้วเขียน mutation ใน AddForm.tsx และ EquipmentRow.tsx
 
-import type { Equipment } from "./types";
-import { useEffect, useState } from "react";
+
 import { getItems } from "./api";
 import { listAvailable } from "./domain/borrowRules";
 import { EquipmentList } from "./components/EquipmentList";
+import { useQuery } from "@tanstack/react-query";
+import {AddForm} from "./components/AddForm";
 
 
 export default function App() {
-  const [items, setItems] = useState<Equipment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>("");
-
-  useEffect(() => {
-
-    async function load() {
-      try {
-        const data = await getItems();
-        setItems(data);
-        setLoading(false);
-      } catch (error:unknown) {
-        if (error instanceof Error){
-          setError(error.message);
-        }
-      }finally{
-        setLoading(false)
-      }
-
-    }
-    load()
-
-  });
+  const {data:items,isPending,isError,error} = useQuery({
+    queryKey:['items'],
+    queryFn:getItems
+  })
 
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
-      {loading && <p>กำลังโหลด...</p>}
-      {error != "" && <p role="alert">{error}</p>}
-      <p>มีอุปกรณ์ {items.length} รายการ · ว่าง {listAvailable(items).length}</p>
-      <EquipmentList items={items}></EquipmentList>
+      {isPending && <p>กำลังโหลด...</p>}
+      {isError && <p role="alert">{error.message}</p>}
+      <AddForm />
+      <p>มีอุปกรณ์ {items && items.length} รายการ · ว่าง {items && listAvailable(items).length}</p>
+      {items && <EquipmentList items={items} />}
     </main>
   );
 }
